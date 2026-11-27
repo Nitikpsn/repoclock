@@ -9,13 +9,20 @@ profile. clock, progress bar, profile readme. no packages, no build step.
 
 ## live
 
-![clock](https://nitikpsn.pythonanywhere.com/api/clock?bg=0d1117&fg=c9d1d9)
+![clock](docs/clock.gif)
+
+the clock above lives in this repo as an animated gif, so it actually ticks on
+github. github does not run scripts in svgs, which is why the plain image can
+look frozen. for a fresh snapshot in your own timezone:
+
+![clock](https://nitikpsn.pythonanywhere.com/api/clock?tz=Asia/Kolkata)
 
 ![year progress](https://nitikpsn.pythonanywhere.com/api/progress?of=year)
 
 ## what you get
 
 - a clock for any timezone. 12 or 24 hour, seconds on or off
+- an animated gif clock that keeps running in a readme
 - `tz=Asia/Kolkata` or a fixed offset like `tz=UTC+05:30`
 - a progress bar for the year, month, week, or day
 - your github readme as a text image, badges removed

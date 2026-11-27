@@ -35,7 +35,12 @@ open http://localhost:8000. press ctrl+c to stop it.
 
 ## clock
 
-the clock uses utc by default. to show another timezone, add `tz`:
+github does not run scripts inside svgs, so the clock in this repo is an
+animated gif (`docs/clock.gif`). it keeps ticking in a readme. to make one for
+your own timezone, `https://nitikpsn.pythonanywhere.com/api/clock.gif?tz=Asia/Kolkata`
+serves the gif live.
+
+the svg clock uses utc by default. to show another timezone, add `tz`:
 
     <img src="https://nitikpsn.pythonanywhere.com/api/clock?tz=Asia/Kolkata" alt="clock">
 

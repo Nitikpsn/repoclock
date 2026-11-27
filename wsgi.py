@@ -13,7 +13,7 @@ BASE_DIR = Path(__file__).resolve().parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from server import USERNAME_RE, clock_svg, intro_svg, page, progress_svg
+from server import USERNAME_RE, clock_gif, clock_svg, intro_svg, page, progress_svg
 
 
 def application(environ, start_response):
@@ -40,6 +40,10 @@ def application(environ, start_response):
         status = "200 OK"
         content_type = "image/svg+xml; charset=utf-8"
         body = clock_svg(query).encode("utf-8")
+    elif path == "/api/clock.gif":
+        status = "200 OK"
+        content_type = "image/gif"
+        body = clock_gif(query)
     elif path == "/api/progress":
         status = "200 OK"
         content_type = "image/svg+xml; charset=utf-8"

@@ -178,8 +178,7 @@ def clock_zone(query):
     return timezone.utc  # unknown name, same as before
 
 
-def clock_svg(query):
-    now = datetime.now(clock_zone(query))
+def clock_stamp(query, now):
     show_seconds = query.get("seconds", ["1"])[0].lower() not in ("0", "false", "no")
     hour12 = query.get("hour12", ["0"])[0].lower() in ("1", "true", "yes")
 
@@ -189,6 +188,12 @@ def clock_svg(query):
             stamp = stamp[1:]
     else:
         stamp = now.strftime("%H:%M:%S" if show_seconds else "%H:%M")
+    return stamp
+
+
+def clock_svg(query):
+    now = datetime.now(clock_zone(query))
+    stamp = clock_stamp(query, now)
 
     rows = ["", "", ""]
     for char in stamp:
@@ -212,6 +217,118 @@ def clock_svg(query):
   {rect}
   <text x="{width // 2}" y="45" fill="{foreground}" font-family="Courier New, monospace" font-size="24" text-anchor="middle" xml:space="preserve">{lines}</text>
 </svg>"""
+
+
+def font_pixel(char, x, y):
+    if char == "_":
+        return y == 6
+    if char == "|":
+        return x == 2
+    if char == ".":
+        return x == 2 and y == 6
+    return False
+
+
+def gif_lzw(indices, min_size=2):
+    clear, end = 1 << min_size, (1 << min_size) + 1
+    size, nxt = min_size + 1, end + 1
+    table = {bytes((i,)): i for i in range(clear)}
+    out = bytearray()
+    cur = nbits = 0
+
+    def emit(code):
+        nonlocal cur, nbits
+        cur |= code << nbits
+        nbits += size
+        while nbits >= 8:
+            out.append(cur & 0xFF)
+            cur >>= 8
+            nbits -= 8
+
+    emit(clear)
+    word = b""
+    for index in indices:
+        char = bytes((index,))
+        if word + char in table:
+            word = word + char
+            continue
+        emit(table[word])
+        if nxt < 4096:
+            table[word + char] = nxt
+            nxt += 1
+            if nxt > (1 << size) and size < 12:
+                size += 1
+        else:
+            emit(clear)
+            table = {bytes((i,)): i for i in range(clear)}
+            nxt, size = end + 1, min_size + 1
+        word = char
+    if word:
+        emit(table[word])
+    emit(end)
+    if nbits:
+        out.append(cur & 0xFF)
+    return bytes(out)
+
+
+def gif_blocks(data):
+    out = bytearray()
+    for i in range(0, len(data), 255):
+        part = data[i:i + 255]
+        out.append(len(part))
+        out += part
+    out.append(0)
+    return bytes(out)
+
+
+def clock_frame(now, query, width, height):
+    rows = ["", "", ""]
+    for char in clock_stamp(query, now):
+        for row in range(3):
+            rows[row] += DIGITS[char][row]
+
+    pixels = bytearray(width * height)
+    scale = 2
+    cell_w, cell_h = 5 * scale, 7 * scale
+    span = len(rows[0]) * cell_w
+    x0, y0 = (width - span) // 2, (height - 3 * cell_h) // 2
+    for row_no, row in enumerate(rows):
+        for col, char in enumerate(row):
+            for fx in range(5):
+                for fy in range(7):
+                    if not font_pixel(char, fx, fy):
+                        continue
+                    for sy in range(scale):
+                        for sx in range(scale):
+                            x = x0 + (col * 5 + fx) * scale + sx
+                            y = y0 + (row_no * 7 + fy) * scale + sy
+                            if 0 <= x < width and 0 <= y < height:
+                                pixels[y * width + x] = 1
+    return pixels
+
+
+def clock_gif(query):
+    """An animated clock, for readmes where svg scripts never run."""
+    now = datetime.now(clock_zone(query))
+    bg = pick_background(query, "000000") or "#000000"
+    bg = tuple(int(bg[i:i + 2], 16) for i in (1, 3, 5))
+    fg = pick_color(query, "fg", "ffffff")
+    fg = tuple(int(fg[i:i + 2], 16) for i in (1, 3, 5))
+
+    width, height = 330, 70
+    frames = [clock_frame(now + timedelta(seconds=i), query, width, height) for i in range(12)]
+
+    out = bytearray(b"GIF89a")
+    out += width.to_bytes(2, "little") + height.to_bytes(2, "little")
+    out += bytes((0xF0, 0, 0)) + bytes(bg) + bytes(fg)
+    out += b"!\xff\x0bNETSCAPE2.0\x03\x01\x00\x00\x00"
+    for frame in frames:
+        out += b"!\xf9\x04\x04" + (100).to_bytes(2, "little") + b"\x00\x00"
+        out += b"," + b"\x00" * 4 + width.to_bytes(2, "little")
+        out += height.to_bytes(2, "little") + b"\x00"
+        out += b"\x02" + gif_blocks(gif_lzw(frame))
+    out += b";"
+    return bytes(out)
 
 
 def progress_svg(query):
@@ -376,6 +493,8 @@ class ClockHandler(http.server.BaseHTTPRequestHandler):
             )
         elif parsed.path == "/api/clock":
             self.send_body(clock_svg(query).encode("utf-8"), "image/svg+xml; charset=utf-8")
+        elif parsed.path == "/api/clock.gif":
+            self.send_body(clock_gif(query), "image/gif")
         elif parsed.path == "/api/progress":
             svg = progress_svg(query)
             self.send_body(
