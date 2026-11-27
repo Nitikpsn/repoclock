@@ -1,5 +1,5 @@
 # repoclock
-
+> submitted to phantom but it wasnt approved there and now i am shifitng to embassy...
 your readme, but it can tell time.
 
 repoclock is a tiny python server that makes live svg images for your github
