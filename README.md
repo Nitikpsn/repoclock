@@ -16,6 +16,7 @@ profile. clock, progress bar, profile readme. no packages, no build step.
 ## what you get
 
 - a clock for any timezone. 12 or 24 hour, seconds on or off
+- `tz=Asia/Kolkata` or a fixed offset like `tz=UTC+05:30`
 - a progress bar for the year, month, week, or day
 - your github readme as a text image, badges removed
 - transparent mode and custom colors
@@ -27,7 +28,12 @@ copy this. keep `https`.
 
     <img src="https://nitikpsn.pythonanywhere.com/api/clock?bg=none&fg=c9d1d9" alt="clock">
 
+    <img src="https://nitikpsn.pythonanywhere.com/api/clock?tz=Asia/Kolkata" alt="clock in India">
+
     <img src="https://nitikpsn.pythonanywhere.com/api/progress?of=year" alt="year progress">
+
+the clock redraws on every load. github caches readme images, so reload or add
+`&v=2` to the url if the time looks old.
 
 the profile one needs a repo named after your username:
 

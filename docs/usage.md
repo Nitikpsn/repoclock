@@ -39,6 +39,12 @@ the clock uses utc by default. to show another timezone, add `tz`:
 
     <img src="https://nitikpsn.pythonanywhere.com/api/clock?tz=Asia/Kolkata" alt="clock">
 
+any tz database name works. on hosts without zoneinfo, the common zones in
+`FALLBACK_ZONES` still work. you can also pass a fixed offset like
+`tz=UTC+05:30` (write `+` as `%2B`). bad names fall back to utc.
+
+github caches readme images, so reload or add `&v=2` if the clock looks stuck.
+
 other options:
 
 - `bg` background color. default `000000`. use `none` for transparent.

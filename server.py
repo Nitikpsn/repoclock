@@ -15,6 +15,23 @@ PORT = 8000
 
 USERNAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$")
 HEX_RE = re.compile(r"^[0-9a-fA-F]{6}$")
+OFFSET_RE = re.compile(r"^(?:UTC|GMT)?\s*([+-])(\d{1,2})(?::?(\d{2}))?$", re.I)
+
+# for hosts with no zoneinfo data. none of these do dst, so a fixed offset works.
+FALLBACK_ZONES = {
+    "asia/kolkata": ("IST", 5 * 3600 + 30 * 60),
+    "asia/calcutta": ("IST", 5 * 3600 + 30 * 60),
+    "asia/kathmandu": ("NPT", 5 * 3600 + 45 * 60),
+    "asia/dubai": ("GST", 4 * 3600),
+    "asia/karachi": ("PKT", 5 * 3600),
+    "asia/dhaka": ("BST", 6 * 3600),
+    "asia/shanghai": ("CST", 8 * 3600),
+    "asia/singapore": ("SGT", 8 * 3600),
+    "asia/hong_kong": ("HKT", 8 * 3600),
+    "asia/tokyo": ("JST", 9 * 3600),
+    "asia/seoul": ("KST", 9 * 3600),
+    "australia/perth": ("AWST", 8 * 3600),
+}
 
 INTRO_CACHE = {}
 INTRO_TTL = 60
@@ -136,12 +153,29 @@ def pick_background(query, default):
 
 def clock_zone(query):
     name = query.get("tz", ["UTC"])[0].strip()
-    if not name or name.upper() == "UTC" or ZoneInfo is None:
+    if not name or name.upper() in ("UTC", "GMT", "Z", "ZULU"):
         return timezone.utc
-    try:
-        return ZoneInfo(name)
-    except Exception:
-        return timezone.utc
+
+    if ZoneInfo is not None:
+        try:
+            return ZoneInfo(name)
+        except Exception:
+            pass
+
+    # no zoneinfo here. try an offset like UTC+05:30, then a known zone.
+    match = OFFSET_RE.match(name)
+    if match:
+        sign = 1 if match.group(1) == "+" else -1
+        minutes = int(match.group(2)) * 60 + int(match.group(3) or 0)
+        if minutes <= 24 * 60:
+            return timezone(sign * timedelta(minutes=minutes), name)
+
+    fallback = FALLBACK_ZONES.get(name.lower())
+    if fallback:
+        label, seconds = fallback
+        return timezone(timedelta(seconds=seconds), label)
+
+    return timezone.utc  # unknown name, same as before
 
 
 def clock_svg(query):
